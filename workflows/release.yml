@@ -1,0 +1,66 @@
+name: Release
+on:
+  pull_request:
+    branches: [main]
+    types: [closed]
+permissions:
+  contents: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  bump:
+    if: github.event.pull_request.merged == true && !contains(github.event.pull_request.labels.*.name, 'no-release')
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.bump.outputs.version }}
+      notes: ${{ steps.bump.outputs.notes }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Bump version and changelog
+        id: bump
+        env: 
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          LABEL=$(gh pr view "$PR_NUMBER" --json labels --jq '[.labels[].name] | map(select(. == "minor" or . == "major"))[0] // "patch"')
+          NEW=$(python scripts/bump_version.py --title "$PR_TITLE" --label "$LABEL")
+          git commit -am "Release v$NEW"
+          git tag "v$NEW"
+          git push origin main --tags
+          echo "version=$NEW" >> "$GITHUB_OUTPUT"
+          {
+            echo "notes<<EOF"
+            cat /tmp/release_notes.md
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+  build:
+    needs: bump
+    uses: ./.github/workflows/resusable-build.yml
+    with:
+      ref: main
+  publish:
+    needs: [bump, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-files
+          path: dist
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NOTES: ${{ needs.bump.outputs.notes }}
+          VERSION: v${{ needs.bump.outputs.version }}
+        run: |
+          printf '%s\n' "$NOTES" > release_notes.md
+          gh release create "$VERSION" dist/* -R "${{ github.repository }}" --title "$VERSION" --notes-file release_notes.md
