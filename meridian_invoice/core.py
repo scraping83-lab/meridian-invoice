@@ -63,11 +63,15 @@ def slugify(client):
     return "".join(ch if ch.isalnum() else "-" for ch in client.lower()).strip("-")
 
 
-def render_invoice(invoice, currency="$"):
-    lines = [f"# Invoice for  {invoice.client}"]
+def render_invoice(invoice, currency="$", date=None):
+    lines = [f"# Invoice for {invoice.client}"]
     if date:
         lines.append(f"Date: {date}")
-    lines += ["", "| Description | Qty | Unit price | Amount |", "|---|---|---|---|")
+    lines += ["", "| Description | Qty | Unit price | Amount |", "|---|---|---|---|"]
+    for item in invoice.items:
+        lines.append(f"| {item.description} | {item.quantity} | {currency}{item.unit_price} | {currency}{item.amount()} |")
+    lines += ["", f"Subtotal: {currency}{invoice.subtotal()}", f"Tax ({invoice.tax_rate}%): {currency}{invoice.tax()}", f"**Total: {currency}{invoice.total()}**", ""]
+    return "\n".join(lines)
 
 
 def write_invoices(invoices, out_dir, currency="$", date=None):
