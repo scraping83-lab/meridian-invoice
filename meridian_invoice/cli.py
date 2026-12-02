@@ -3,8 +3,9 @@
 import argparse
 import sys
 
+from decimal import Decimal
 from . import __version__
-from .core import parse_csv, write_invoices
+from .core import parse_csv, read_summary, write_invoices
 
 
 def build_parser():
@@ -17,6 +18,9 @@ def build_parser():
     generate.add_argument("--tax-rate", default="0", help="tax rate as a decimal, e.g. 0.08")
     generate.add_argument("--currency", default="$", help="currency symbol prefix")
     generate.add_argument("--date", default=None, help="invoice date printed on each invoice, e.g. 2026-12-01")
+    summary = sub.add_parser("summary", help="print the totals from a previous generate run")
+    summary.add_argument("--out", required=True, help="directory holding summary.json")
+    summary.add_argument("--currency", default="$", help="currency symbol prefix")
     return parser
 
 
@@ -32,6 +36,18 @@ def main(argv=None):
         print(f"wrote {len(summary)} invoice(s) to {args.out}")
         for client, total in sorted(summary.items()):
             print(f"  {client}: {args.currency}{total}")
+
+    if args.command == "summary":
+        try:
+            summary = read_summary(args.out)
+        except (OSError, ValueError) as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
+        grand_total = Decimal("0")
+        for client, total in sorted(summary.items()):
+            print(f"  {client}: {args.currency}{total}")
+            grand_total += Decimal(total)
+        print(f"Total: {args.currency}{grand_total}")
     return 0
 
 

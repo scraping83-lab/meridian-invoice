@@ -72,7 +72,11 @@ def render_invoice(invoice, currency="$", date=None):
         lines.append(f"| {item.description} | {item.quantity} | {currency}{item.unit_price} | {currency}{item.amount()} |")
     lines += ["", f"Subtotal: {currency}{invoice.subtotal()}", f"Tax ({invoice.tax_rate}%): {currency}{invoice.tax()}", f"**Total: {currency}{invoice.total()}**", ""]
     return "\n".join(lines)
-
+    
+def read_summary(out_dir):
+    """ Return {client: total} from a summary.json written by a previous run."""
+    return json.loads((Path(out_dir)/ "summary.json").read_text(encoding="utf-8"))
+    
 
 def write_invoices(invoices, out_dir, currency="$", date=None):
     out = Path(out_dir)
