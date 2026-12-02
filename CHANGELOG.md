@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented in this file. The format follows Keep a Changelog and the project adheres to semantic versioning.
 
+## [1.0.0] - 2026-12-02
+
+### Changed
+- Update README.md
+
 ## [0.2.0] - 2026-12-02
 
 ### Changed
