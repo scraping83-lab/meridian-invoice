@@ -1,0 +1,51 @@
+name: Reusable build
+on:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        default: ""
+        description: "Commit, branch or tag to build. Defaults to the triggering commit."
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11","3.12"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.sh }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip 
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e . pytest build
+      - run: pytest -v
+      - run: python - m build
+      - uses: actions/upload-artifacts@v7
+        with:
+          name: dist-py${{ matrix.python-version }}
+          path: dist/
+  checksums:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist-py3.11
+          path: dist
+      - run: cd dist && sha256sum * > checksums.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-files
+          path: dist/
+      
+      
+      
+      
+      
