@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.ref || github.sh }}
+          ref: ${{ inputs.ref || github.sha }}
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
@@ -26,8 +26,8 @@ jobs:
           cache-dependency-path: pyproject.toml
       - run: pip install -e . pytest build
       - run: pytest -v
-      - run: python - m build
-      - uses: actions/upload-artifacts@v7
+      - run: python -m build
+      - uses: actions/upload-artifact@v7
         with:
           name: dist-py${{ matrix.python-version }}
           path: dist/
