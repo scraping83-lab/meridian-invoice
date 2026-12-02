@@ -16,6 +16,7 @@ def build_parser():
     generate.add_argument("--out", required=True, help="output directory")
     generate.add_argument("--tax-rate", default="0", help="tax rate as a decimal, e.g. 0.08")
     generate.add_argument("--currency", default="$", help="currency symbol prefix")
+    generate.add_argument("--date", default=None, help="invoice date printed on each invoice, e.g. 2026-12-01")
     return parser
 
 
@@ -27,7 +28,7 @@ def main(argv=None):
         except (OSError, ValueError, KeyError) as error:
             print(f"error: {error}", file=sys.stderr)
             return 2
-        summary = write_invoices(invoices, args.out, args.currency)
+        summary = write_invoices(invoices, args.out, args.currency, args.date)
         print(f"wrote {len(summary)} invoice(s) to {args.out}")
         for client, total in sorted(summary.items()):
             print(f"  {client}: {args.currency}{total}")
