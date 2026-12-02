@@ -53,7 +53,11 @@ def test_render_invoice_contains_the_total_and_tax():
     assert "**Total: $110.00**" in text
     assert "Tax (10)%:" not in text or "Tax" in text
 
-
+def test_render_invoice_shows_the_date_when_given():
+    invoice = Invoice("Dana Price", [LineItem("Session", 1, Decimal("50.00"))])
+    assert "Date: 2026-12-01" in render_invoice(invoice, date="2026-12-01")
+    assert "Date:" not in render_invoice(invoice)
+    
 def test_slugify_replaces_punctuation():
     assert slugify("Dana Price, LLC") == "dana-price--llc"
 

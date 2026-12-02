@@ -63,20 +63,23 @@ def slugify(client):
     return "".join(ch if ch.isalnum() else "-" for ch in client.lower()).strip("-")
 
 
-def render_invoice(invoice, currency="$"):
-    lines = [f"# Invoice for {invoice.client}", "", "| Description | Qty | Unit price | Amount |", "|---|---|---|---|"]
+def render_invoice(invoice, currency="$", date=None):
+    lines = [f"# Invoice for {invoice.client}"]
+    if date:
+        lines.append(f"Date: {date}")
+    lines += ["", "| Description | Qty | Unit price | Amount |", "|---|---|---|---|"]
     for item in invoice.items:
         lines.append(f"| {item.description} | {item.quantity} | {currency}{item.unit_price} | {currency}{item.amount()} |")
     lines += ["", f"Subtotal: {currency}{invoice.subtotal()}", f"Tax ({invoice.tax_rate}%): {currency}{invoice.tax()}", f"**Total: {currency}{invoice.total()}**", ""]
     return "\n".join(lines)
 
 
-def write_invoices(invoices, out_dir, currency="$"):
+def write_invoices(invoices, out_dir, currency="$", date=None):
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     summary = {}
     for invoice in invoices:
-        (out / f"{slugify(invoice.client)}.md").write_text(render_invoice(invoice, currency), encoding="utf-8")
+        (out / f"{slugify(invoice.client)}.md").write_text(render_invoice(invoice, currency, date), encoding="utf-8")
         summary[invoice.client] = str(invoice.total())
     (out / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return summary
