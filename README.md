@@ -22,3 +22,6 @@ python -m build   # wheel and sdist in dist/
 ## Releasing
 
 Releases are produced by the `Release` workflow when a pull request merges into `main`. The pull request label chooses the bump: `minor`, `major`, or the default patch. `scripts/bump_version.py` updates the version and prepends the pull request title to `CHANGELOG.md`.
+
+## Requirements
+Python 3.11 or newer. No third-party dependencies.
